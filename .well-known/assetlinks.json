@@ -1,8 +1,26 @@
-   [{
-     "relation": ["delegate_permission/common.handle_all_urls"],
-     "target": {
-       "namespace": "android_app",
-       "package_name": "io.github.inferno_arc.twa",
-       "sha256_cert_fingerprints": ["8C:C6:89:09:F0:07:C0:7B:C4:A8:C6:DD:8D:96:B0:6E:3F:40:21:C7:69:B1:B9:D0:9F:69:BA:9D:6B:29:B7:B6"]
-     }
-   }]
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.inferno_arc.twa",
+      "sha256_cert_fingerprints": ["8C:C6:89:09:F0:07:C0:7B:C4:A8:C6:DD:8D:96:B0:6E:3F:40:21:C7:69:B1:B9:D0:9F:69:BA:9D:6B:29:B7:B6"]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.inferno_arc.partner",
+      "sha256_cert_fingerprints": ["F4:F9:25:16:72:B8:77:28:AC:E4:97:AF:39:86:1B:4D:D7:1A:BC:F7:56:AB:3B:A9:5F:08:F2:53:F9:DD:0B:C3"]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.inferno_arc.admin",
+      "sha256_cert_fingerprints": ["7B:62:AC:7F:FE:3B:7F:D1:D4:B7:07:57:5F:12:16:57:3E:40:EF:15:DA:34:49:A6:17:F2:DD:B4:08:4A:18:0B"]
+    }
+  }
+]
