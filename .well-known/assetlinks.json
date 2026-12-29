@@ -1,0 +1,8 @@
+   [{
+     "relation": ["delegate_permission/common.handle_all_urls"],
+     "target": {
+       "namespace": "android_app",
+       "package_name": "io.github.inferno_arc.twa",
+       "sha256_cert_fingerprints": ["8C:C6:89:09:F0:07:C0:7B:C4:A8:C6:DD:8D:96:B0:6E:3F:40:21:C7:69:B1:B9:D0:9F:69:BA:9D:6B:29:B7:B6"]
+     }
+   }]
