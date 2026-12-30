@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#11121c">
+  <title>RIDEZA – Live Trip Tracking</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#11121c;color:#f2f2f8;min-height:100vh;display:flex;flex-direction:column}
+    header{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:#1a1b29;border-bottom:1px solid #2d2f45;position:sticky;top:0;z-index:20}
+    .brand{display:flex;align-items:center;gap:10px}
+    .mark{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#7b5cff,#5b3df5);display:grid;place-items:center;font-weight:800;font-size:18px;color:#fff}
+    .brand b{font-size:16px;letter-spacing:.5px;display:block;line-height:1.1}
+    .brand small{font-size:11px;color:#a0a3b8}
+    .badge{padding:5px 10px;border-radius:999px;font-size:12px;font-weight:700;background:#2a2550;color:#b8a8ff}
+    .badge.live{background:rgba(18,168,112,.2);color:#3ee0a3}
+    .badge.done{background:rgba(229,72,77,.18);color:#ff8a8f}
+    #map{width:100%;height:56vh;min-height:300px;background:#1e2030}
+    .panel{padding:14px 16px 26px;max-width:600px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+    .card{background:#1a1b29;border:1px solid #2d2f45;border-radius:16px;padding:14px}
+    .eta{font-size:20px;font-weight:800;color:#fff}
+    .sub{font-size:13px;color:#a0a3b8;margin-top:4px;line-height:1.4}
+    .row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #26283d;font-size:14px}
+    .row:last-child{border-bottom:0}
+    .row span{color:#a0a3b8}
+    .row strong{text-align:right;color:#f2f2f8}
+    .pin{width:40px;height:40px;border-radius:50%;background:#5b3df5;border:3px solid #fff;display:grid;place-items:center;font-size:21px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+    .empty{text-align:center;padding:36px 20px}
+    .empty b{font-size:38px;display:block;margin-bottom:8px}
+    .btn{display:inline-block;margin-top:14px;padding:11px 20px;border-radius:12px;background:#5b3df5;color:#fff;text-decoration:none;font-weight:700;font-size:14px}
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="mark">R</div>
+      <div><b>RIDEZA</b><small>Live Trip Tracker</small></div>
+    </div>
+    <span id="status-badge" class="badge">Loading…</span>
+  </header>
+
+  <div id="map"></div>
+  <main class="panel" id="panel">
+    <div class="card empty"><b>🛰️</b><p class="sub">Connecting to live trip…</p></div>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+    import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+    const esc = (t) => String(t ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    const params = new URLSearchParams(location.search);
+    const token = (params.get("t") || "").trim();
+    const badge = document.getElementById("status-badge");
+    const panel = document.getElementById("panel");
+    const mapEl = document.getElementById("map");
+
+    function showEmpty(icon, title, msg, cls = "done") {
+      badge.textContent = "Ended";
+      badge.className = "badge " + cls;
+      mapEl.style.display = "none";
+      panel.innerHTML = `<div class="card empty"><b>${icon}</b><h3>${esc(title)}</h3><p class="sub">${esc(msg)}</p><a class="btn" href="https://inferno-arc.github.io/">Go to RIDEZA</a></div>`;
+    }
+
+    if (!token || token.length < 8) {
+      showEmpty("🔗", "Invalid tracking link", "Ask the passenger to share a fresh live trip link.");
+    } else {
+      const app = initializeApp({
+        apiKey: "AIzaSyApZE9xW2ljjsR5uy1Y_0dA-7v0FMzDJ4U",
+        authDomain: "rideza-560a4.firebaseapp.com",
+        projectId: "rideza-560a4",
+        storageBucket: "rideza-560a4.firebasestorage.app",
+        messagingSenderId: "345535283628",
+        appId: "1:345535283628:web:7c05b7bb3676ca33c0ba09"
+      }, "tracker");
+      const db = getFirestore(app);
+
+      const map = L.map("map", { zoomControl: true }).setView([17.3364, 77.9049], 13);
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(map);
+      const pinLayer = L.layerGroup().addTo(map);
+      let riderMarker = null, routeLine = null, zoomed = false, lastOsrmKey = "", lastOsrmAt = 0, etaInfo = null, current = null;
+
+      const straightKm = (a, b) => {
+        const r = Math.PI / 180;
+        const h = Math.sin((b.lat - a.lat) * r / 2) ** 2 +
+          Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin((b.lng - a.lng) * r / 2) ** 2;
+        return 12742 * Math.asin(Math.sqrt(h));
+      };
+
+      function renderInfo(d) {
+        const st = d.status || "Active";
+        badge.textContent = st;
+        badge.className = "badge " + (["Rider assigned", "Ride started"].includes(st) ? "live" : "");
+
+        let etaText = st === "Searching" ? "Finding a nearby rider…" : st;
+        let etaSub = "";
+        const target = st === "Ride started" ? d.dropPoint : d.pickupPoint;
+        if (d.riderLoc && target && ["Rider assigned", "Ride started"].includes(st)) {
+          const km = etaInfo ? etaInfo.km : straightKm(d.riderLoc, target);
+          const min = etaInfo ? etaInfo.min : Math.max(1, Math.round((km / 25) * 60));
+          etaText = st === "Ride started" ? `~${min} min to drop` : `Rider ~${min} min away`;
+          etaSub = `${km.toFixed(1)} km ${etaInfo?.road ? "(road route)" : "(approx)"}`;
+        }
+        const upd = d.updatedAt?.toDate ? d.updatedAt.toDate().toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" }) : "";
+
+        panel.innerHTML = `
+          <div class="card">
+            <div class="eta">${esc(etaText)}</div>
+            ${etaSub ? `<div class="sub">${esc(etaSub)}</div>` : ""}
+            ${upd ? `<div class="sub">Last updated: ${esc(upd)}</div>` : ""}
+          </div>
+          <div class="card">
+            ${d.driverName ? `<div class="row"><span>Rider</span><strong>${esc(d.driverName)}</strong></div>` : ""}
+            ${d.vehicleNumber ? `<div class="row"><span>Vehicle No.</span><strong>${esc(d.vehicleNumber)}</strong></div>` : ""}
+            <div class="row"><span>Vehicle</span><strong>${esc(d.vehicle || "—")}</strong></div>
+            <div class="row"><span>Pickup</span><strong>${esc(d.pickup || "—")}</strong></div>
+            <div class="row"><span>Drop</span><strong>${esc(d.drop || "—")}</strong></div>
+            <div class="row"><span>Fare</span><strong>₹${esc(d.fare ?? 0)}</strong></div>
+          </div>
+          <p class="sub" style="text-align:center">This link stops automatically when the ride ends.</p>`;
+      }
+
+      async function updateRoute(d) {
+        const target = d.status === "Ride started" ? d.dropPoint : d.pickupPoint;
+        if (!d.riderLoc || !target?.lat || !target?.lng || !["Rider assigned", "Ride started"].includes(d.status)) {
+          if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
+          etaInfo = null;
+          return;
+        }
+        const key = `${d.status}:${d.riderLoc.lat.toFixed(3)},${d.riderLoc.lng.toFixed(3)}`;
+        const now = Date.now();
+        if (key === lastOsrmKey || now - lastOsrmAt < 20000) return;
+        lastOsrmKey = key;
+        lastOsrmAt = now;
+        try {
+          const url = `https://router.project-osrm.org/route/v1/driving/${d.riderLoc.lng},${d.riderLoc.lat};${target.lng},${target.lat}?overview=full&geometries=geojson`;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error("osrm");
+          const data = await res.json();
+          const r = data.routes?.[0];
+          if (!r) return;
+          const pts = r.geometry.coordinates.map(([x, y]) => [y, x]);
+          if (routeLine) routeLine.setLatLngs(pts);
+          else routeLine = L.polyline(pts, { color: "#12a870", weight: 5, dashArray: "8 8" }).addTo(map);
+          etaInfo = { km: r.distance / 1000, min: Math.max(1, Math.round(r.duration / 60)), road: true };
+          if (current) renderInfo(current);
+        } catch {}
+      }
+
+      function updateMap(d) {
+        pinLayer.clearLayers();
+        const bounds = [];
+        if (d.pickupPoint?.lat != null) {
+          const p = [d.pickupPoint.lat, d.pickupPoint.lng];
+          bounds.push(p);
+          L.circleMarker(p, { radius: 9, color: "#fff", weight: 3, fillColor: "#12a870", fillOpacity: 1 }).addTo(pinLayer).bindTooltip("Pickup");
+        }
+        if (d.dropPoint?.lat != null) {
+          const p = [d.dropPoint.lat, d.dropPoint.lng];
+          bounds.push(p);
+          L.circleMarker(p, { radius: 9, color: "#fff", weight: 3, fillColor: "#e5484d", fillOpacity: 1 }).addTo(pinLayer).bindTooltip("Drop");
+        }
+        if (d.riderLoc?.lat != null) {
+          const ico = { Bike: "🏍️", Auto: "🛺", Car: "🚕" }[d.vehicle] || "🏍️";
+          const ll = [d.riderLoc.lat, d.riderLoc.lng];
+          bounds.push(ll);
+          if (!riderMarker) {
+            riderMarker = L.marker(ll, {
+              icon: L.divIcon({ className: "", html: `<div class="pin">${ico}</div>`, iconSize: [40, 40], iconAnchor: [20, 20] })
+            }).addTo(map);
+          } else {
+            riderMarker.setLatLng(ll);
+          }
+        }
+        if (!zoomed && bounds.length) {
+          zoomed = true;
+          try { bounds.length > 1 ? map.fitBounds(bounds, { padding: [45, 45], maxZoom: 16 }) : map.setView(bounds[0], 15); } catch {}
+        }
+        updateRoute(d);
+      }
+
+      onSnapshot(doc(db, "publicTrips", token), (snap) => {
+        if (!snap.exists()) {
+          showEmpty("🏁", "Trip ended or link stopped", "This ride is no longer being shared live.");
+          return;
+        }
+        current = snap.data();
+        mapEl.style.display = "";
+        updateMap(current);
+        renderInfo(current);
+      }, (e) => {
+        showEmpty("⚠️", "Could not load trip", "Error: " + (e.code || e.message));
+      });
+    }
+  </script>
+</body>
+</html>
