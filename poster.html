@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RIDEZA – Printable QR Poster</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0f0e1a;color:#11121c;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px}
+  .toolbar{margin-bottom:16px;display:flex;gap:10px}
+  .toolbar button,.toolbar a{padding:11px 20px;border-radius:12px;border:0;font-weight:700;font-size:14px;cursor:pointer;text-decoration:none}
+  .print-btn{background:#6c4bff;color:#fff}
+  .back-btn{background:#23243b;color:#fff}
+  .sheet{width:100%;max-width:540px;background:#fff;border-radius:24px;padding:34px 28px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+  .logo{width:86px;height:86px;border-radius:22px;margin:0 auto 12px;display:block}
+  h1{font-size:40px;letter-spacing:2px;color:#4324d6;line-height:1.05}
+  .tag{font-size:17px;font-weight:700;color:#222;margin:6px 0 4px}
+  .city{display:inline-block;padding:6px 14px;border-radius:99px;background:#efeaff;color:#4324d6;font-size:13px;font-weight:700;margin-bottom:18px}
+  .veh{display:flex;justify-content:center;gap:16px;font-size:16px;font-weight:700;margin-bottom:20px}
+  .veh span{padding:8px 14px;border-radius:12px;background:#f4f5fa}
+  .qr-box{display:inline-block;padding:16px;border:4px solid #4324d6;border-radius:22px;background:#fff;margin-bottom:14px}
+  .qr-box img{width:240px;height:240px;display:block}
+  .scan{font-size:20px;font-weight:800;color:#111;margin-bottom:4px}
+  .url{font-size:15px;font-weight:700;color:#4324d6;margin-bottom:14px}
+  .pts{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:13px;font-weight:600;color:#333;margin-bottom:16px}
+  .pts div{background:#f4f5fa;padding:9px;border-radius:10px}
+  .foot{font-size:13px;color:#555;border-top:1px solid #e5e7ef;padding-top:12px}
+  @media print{
+    body{background:#fff;padding:0}
+    .toolbar{display:none}
+    .sheet{box-shadow:none;max-width:100%;border-radius:0;padding:40px 24px}
+  }
+</style>
+</head>
+<body>
+  <div class="toolbar">
+    <button class="print-btn" onclick="window.print()">Print / Save PDF</button>
+    <a class="back-btn" href="index.html">← Back</a>
+  </div>
+  <main class="sheet">
+    <img class="logo" src="https://inferno-arc.github.io/RIDEZA/IMG_rideza-user-512_png_20261230_031444.png" alt="RIDEZA">
+    <h1>RIDEZA</h1>
+    <p class="tag">Your City. Your Ride. · మీ నగరం. మీ ప్రయాణం.</p>
+    <span class="city">Vikarabad, Telangana</span>
+    <div class="veh">
+      <span>🏍️ Bike</span>
+      <span>🛺 Auto</span>
+      <span>🚕 Car</span>
+    </div>
+    <div class="qr-box">
+      <img alt="Scan to open RIDEZA" src="https://api.qrserver.com/v1/create-qr-code/?size=360x360&data=https%3A%2F%2Finferno-arc.github.io%2F">
+    </div>
+    <p class="scan">Scan to Download App</p>
+    <p class="url">inferno-arc.github.io</p>
+    <div class="pts">
+      <div>Cash &amp; Direct UPI</div>
+      <div>₹0 Extra Fees</div>
+      <div>Pickup OTP Safety</div>
+      <div>English &amp; తెలుగు</div>
+    </div>
+    <p class="foot">WhatsApp Support: +91 70932 55198 · Telegram: @RidezaSupport</p>
+  </main>
+</body>
+</html>
